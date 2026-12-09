@@ -14,6 +14,7 @@ export const PRIVATE_PATHS = [
   "/carrinho",
   "/pedido/",
   "/entrar",
+  "/cupom/",
 ] as const;
 
 /** Páginas institucionais publicadas (as que ainda são placeholder ficam de fora). */

@@ -43,6 +43,9 @@ export const env = createEnv({
     // Segredo que a Vercel envia no header dos crons (item 26). Sem ele a rota
     // do cron recusa tudo. Gerar com: openssl rand -hex 32
     CRON_SECRET: z.string().min(32).optional(),
+    // Assina os links de ativação de cupom (HMAC). Sem ele o admin não gera
+    // link. Gerar com: openssl rand -hex 32. Trocar invalida links pendentes.
+    COUPON_LINK_SECRET: z.string().min(32).optional(),
 
     // --- Melhor Envio ---
     // Opcionais: sem o token o checkout mostra "frete a calcular".

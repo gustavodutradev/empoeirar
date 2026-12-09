@@ -4,6 +4,7 @@ import { env } from "@/env";
 import { isPaymentWindowOpen, paymentDeadline } from "@/lib/checkout/expiration";
 import { reportError } from "@/lib/monitoring/report";
 import { createPreference, isMercadoPagoConfigured } from "@/lib/payments/mercadopago";
+import { preferenceItems } from "@/lib/payments/preference-items";
 import { allowRequest } from "@/lib/rate-limit";
 import { createClient } from "@/lib/supabase/server";
 
@@ -47,7 +48,9 @@ export async function startPayment(orderId: string): Promise<StartPaymentResult>
   // RLS garante que só lemos um pedido do próprio usuário.
   const { data: order } = await supabase
     .from("customer_order")
-    .select("id, status, payment_method, customer_email, shipping_cents, created_at")
+    .select(
+      "id, status, payment_method, customer_email, subtotal_cents, discount_cents, shipping_cents, created_at",
+    )
     .eq("id", orderId)
     .maybeSingle();
 
@@ -88,11 +91,7 @@ export async function startPayment(orderId: string): Promise<StartPaymentResult>
         order.payment_method === "pix" || order.payment_method === "card"
           ? order.payment_method
           : null,
-      items: items.map((item) => ({
-        title: `${item.product_name} — ${item.variant_label}`,
-        quantity: item.quantity,
-        unitPriceCents: item.unit_price_cents,
-      })),
+      items: preferenceItems(order, items),
     });
 
     // Vincula a preference ao pedido (função definer checa que é do dono).

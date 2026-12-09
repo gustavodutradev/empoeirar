@@ -8,6 +8,8 @@ import { Input } from "@/components/ui/input";
 import { useCart, useHasHydrated } from "@/lib/cart/store";
 import { createOrder } from "@/lib/checkout/actions";
 import { checkoutFormSchema } from "@/lib/checkout/schema";
+import { type DiscountPreview, estimateDiscount } from "@/lib/coupons/discount";
+import { DISCOUNT_LABEL, formatPercentBp } from "@/lib/coupons/format";
 import { formatBRL } from "@/lib/format";
 import { cartTotals, PAYMENT_METHOD_LABEL, type PaymentMethod, priceFor } from "@/lib/pricing";
 import { getFreightOptions } from "@/lib/shipping/actions";
@@ -52,7 +54,13 @@ const EMPTY: Record<FieldName, string> = {
   state: "",
 };
 
-export function CheckoutForm({ prefill }: { prefill: Prefill }) {
+export function CheckoutForm({
+  prefill,
+  discountPreview = null,
+}: {
+  prefill: Prefill;
+  discountPreview?: DiscountPreview | null;
+}) {
   const router = useRouter();
   const hydrated = useHasHydrated();
   const items = useCart((s) => s.items);
@@ -82,7 +90,9 @@ export function CheckoutForm({ prefill }: { prefill: Prefill }) {
   const selectedFreight = freight.find((f) => f.id === freightId) ?? null;
   const freightCents = selectedFreight?.priceCents ?? 0;
   const subtotal = paymentMethod === "card" ? totals.cardCents : totals.pixCents;
-  const total = subtotal + freightCents;
+  const discountLines = estimateDiscount(subtotal, discountPreview);
+  const discountCents = discountLines.reduce((sum, l) => sum + l.cents, 0);
+  const total = subtotal - discountCents + freightCents;
 
   function set(field: FieldName, value: string) {
     setForm((f) => ({ ...f, [field]: value }));
@@ -432,6 +442,19 @@ export function CheckoutForm({ prefill }: { prefill: Prefill }) {
           </span>
           <span className="tabular-nums">{formatBRL(subtotal)}</span>
         </div>
+        {discountLines.map((line) => (
+          <div key={line.kind} className="mt-1 flex justify-between text-sm">
+            <span className="text-muted-foreground">
+              {DISCOUNT_LABEL[line.kind]} ({formatPercentBp(line.bp)})
+            </span>
+            <span className="tabular-nums text-primary">− {formatBRL(line.cents)}</span>
+          </div>
+        ))}
+        {discountLines.some((l) => l.kind === "first_purchase") ? (
+          <p className="mt-1 text-xs text-muted-foreground">
+            O desconto de primeira compra é confirmado pelo CPF ao criar o pedido.
+          </p>
+        ) : null}
         {selectedFreight ? (
           <div className="mt-1 flex justify-between text-sm">
             <span className="text-muted-foreground">Frete</span>

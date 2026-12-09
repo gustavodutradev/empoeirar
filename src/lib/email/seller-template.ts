@@ -18,6 +18,8 @@ export type SellerOrderEmailData = {
   createdAt: string;
   customerName: string;
   subtotalCents: number;
+  /** Desconto de cupons (0 = sem desconto). */
+  discountCents?: number;
   shippingCents: number | null;
   shippingService: string | null;
   totalCents: number;
@@ -87,6 +89,9 @@ export function buildSellerOrderEmail(data: SellerOrderEmailData): {
     `<p style="margin:0 0 20px;color:${MUTED}">Pedido <strong style="color:${INK}">nº ${escapeHtml(data.shortId)}</strong> · feito em ${escapeHtml(formatDateTime(data.createdAt))} · pagamento confirmado</p>` +
     `<table role="presentation" width="100%" cellpadding="0" cellspacing="0">${items}` +
     `<tr><td style="padding:6px 0;color:${MUTED}">Subtotal</td><td style="text-align:right">${formatBRL(data.subtotalCents)}</td></tr>` +
+    (data.discountCents && data.discountCents > 0
+      ? `<tr><td style="padding:6px 0;color:${MUTED}">Desconto (cupons)</td><td style="text-align:right">− ${formatBRL(data.discountCents)}</td></tr>`
+      : "") +
     `<tr><td style="padding:6px 0;color:${MUTED}">Frete</td><td style="text-align:right">${shipping}</td></tr>` +
     `<tr><td style="padding:8px 0 0;font-weight:bold;border-top:2px solid ${BORDER}">Total</td>` +
     `<td style="padding:8px 0 0;font-weight:bold;text-align:right;border-top:2px solid ${BORDER}">${formatBRL(data.totalCents)}</td></tr></table>` +
