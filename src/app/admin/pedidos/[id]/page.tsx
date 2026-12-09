@@ -5,6 +5,7 @@ import { AdminOrderStatus } from "@/components/site/admin-order-status";
 import { AdminOrderTracking } from "@/components/site/admin-order-tracking";
 import { requireAdmin } from "@/lib/admin/guard";
 import { statusLabel } from "@/lib/checkout/status";
+import { DISCOUNT_LABEL, formatPercentBp } from "@/lib/coupons/format";
 import { formatBRL, formatDateTime } from "@/lib/format";
 import { PAYMENT_METHOD_LABEL, type PaymentMethod } from "@/lib/pricing";
 
@@ -24,7 +25,7 @@ export default async function AdminOrderDetail({ params }: Params) {
 
   if (!order) notFound();
 
-  const [{ data: items }, { data: events }] = await Promise.all([
+  const [{ data: items }, { data: events }, { data: discounts }] = await Promise.all([
     supabase
       .from("order_item")
       .select("id, product_name, variant_label, unit_price_cents, quantity, line_total_cents")
@@ -34,6 +35,11 @@ export default async function AdminOrderDetail({ params }: Params) {
       .select("id, status, note, created_at")
       .eq("order_id", order.id)
       .order("created_at", { ascending: true }),
+    supabase
+      .from("order_discount")
+      .select("id, kind, percent_bp, amount_cents")
+      .eq("order_id", order.id)
+      .order("kind"),
   ]);
 
   return (
@@ -115,6 +121,14 @@ export default async function AdminOrderDetail({ params }: Params) {
               </li>
             ))}
           </ul>
+          {(discounts ?? []).map((d) => (
+            <div key={d.id} className="mt-2 flex justify-between text-sm text-muted-foreground">
+              <span>
+                {DISCOUNT_LABEL[d.kind] ?? "Desconto"} ({formatPercentBp(d.percent_bp)})
+              </span>
+              <span className="tabular-nums">− {formatBRL(d.amount_cents)}</span>
+            </div>
+          ))}
           <div className="mt-3 flex justify-between border-t pt-3 text-sm font-medium">
             <span>
               Total

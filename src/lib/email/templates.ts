@@ -17,6 +17,8 @@ export type OrderEmailData = {
   shortId: string;
   customerName: string;
   subtotalCents: number;
+  /** Desconto de cupons (0 = sem desconto). */
+  discountCents?: number;
   shippingCents: number | null;
   totalCents: number;
   address: {
@@ -110,6 +112,14 @@ function totalsRows(data: OrderEmailData): string {
       <td style="padding:6px 0;color:${MUTED};font-size:14px;">Subtotal</td>
       <td style="padding:6px 0;color:${INK};font-size:14px;text-align:right;">${formatBRL(data.subtotalCents)}</td>
     </tr>
+    ${
+      data.discountCents && data.discountCents > 0
+        ? `<tr>
+      <td style="padding:6px 0;color:${MUTED};font-size:14px;">Desconto</td>
+      <td style="padding:6px 0;color:${INK};font-size:14px;text-align:right;">− ${formatBRL(data.discountCents)}</td>
+    </tr>`
+        : ""
+    }
     <tr>
       <td style="padding:6px 0;color:${MUTED};font-size:14px;">Frete</td>
       <td style="padding:6px 0;color:${INK};font-size:14px;text-align:right;">${frete}</td>

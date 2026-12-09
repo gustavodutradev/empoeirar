@@ -7,6 +7,7 @@ import { PayButton } from "@/components/site/pay-button";
 import { isPaymentWindowOpen, paymentDeadline } from "@/lib/checkout/expiration";
 import { isOrderStatus, ORDER_PAGE_HEADLINE } from "@/lib/checkout/status";
 import { buildOrderTimeline } from "@/lib/checkout/timeline";
+import { DISCOUNT_LABEL, formatPercentBp } from "@/lib/coupons/format";
 import { formatBRL, formatDateTime } from "@/lib/format";
 import { buildReturnNotice, type ReturnNotice } from "@/lib/payments/return-notice";
 import { getVerifiedReturnPayment } from "@/lib/payments/return-payment";
@@ -55,14 +56,14 @@ export default async function OrderPage({ params, searchParams }: Params) {
   const { data: order } = await supabase
     .from("customer_order")
     .select(
-      "id, status, payment_method, subtotal_cents, shipping_cents, total_cents, tracking_code, created_at, customer_name, customer_email, ship_cep, ship_street, ship_number, ship_complement, ship_district, ship_city, ship_state",
+      "id, status, payment_method, subtotal_cents, discount_cents, shipping_cents, total_cents, tracking_code, created_at, customer_name, customer_email, ship_cep, ship_street, ship_number, ship_complement, ship_district, ship_city, ship_state",
     )
     .eq("id", id)
     .maybeSingle();
 
   if (!order) notFound();
 
-  const [{ data: items }, { data: events }] = await Promise.all([
+  const [{ data: items }, { data: events }, { data: discounts }] = await Promise.all([
     supabase
       .from("order_item")
       .select(
@@ -74,6 +75,11 @@ export default async function OrderPage({ params, searchParams }: Params) {
       .select("id, status, note, created_at")
       .eq("order_id", order.id)
       .order("created_at", { ascending: true }),
+    supabase
+      .from("order_discount")
+      .select("id, kind, percent_bp, amount_cents")
+      .eq("order_id", order.id)
+      .order("kind"),
   ]);
 
   const shortId = order.id.slice(0, 8).toUpperCase();
@@ -227,6 +233,14 @@ export default async function OrderPage({ params, searchParams }: Params) {
             <span className="text-muted-foreground">Subtotal</span>
             <span className="tabular-nums">{formatBRL(order.subtotal_cents)}</span>
           </div>
+          {(discounts ?? []).map((d) => (
+            <div key={d.id} className="flex justify-between">
+              <span className="text-muted-foreground">
+                {DISCOUNT_LABEL[d.kind] ?? "Desconto"} ({formatPercentBp(d.percent_bp)})
+              </span>
+              <span className="tabular-nums">− {formatBRL(d.amount_cents)}</span>
+            </div>
+          ))}
           <div className="flex justify-between">
             <span className="text-muted-foreground">Frete</span>
             <span className="text-muted-foreground">

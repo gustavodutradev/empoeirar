@@ -31,6 +31,13 @@ export default async function ContaPage() {
         Você está conectado como <span className="text-foreground">{user.email}</span>.
       </p>
 
+      <Link
+        href="/conta/cupons"
+        className="mt-6 inline-flex min-h-11 items-center rounded-md border px-4 text-sm transition-colors hover:bg-accent"
+      >
+        Meus cupons →
+      </Link>
+
       <section className="mt-8">
         <h2 className="font-display text-xl text-primary">Meus pedidos</h2>
         {orders && orders.length > 0 ? (

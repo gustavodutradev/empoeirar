@@ -5,7 +5,7 @@ export const metadata = { title: "Política de privacidade" };
 
 export default function Page() {
   return (
-    <LegalPage title="Política de Privacidade" updatedAt="17 de novembro de 2026">
+    <LegalPage title="Política de Privacidade" updatedAt="9 de dezembro de 2026">
       <p>
         Esta Política descreve como a Empoeirar coleta, usa, compartilha e protege seus dados
         pessoais, em conformidade com a Lei Geral de Proteção de Dados (Lei nº 13.709/2018 — LGPD).
@@ -42,6 +42,14 @@ export default function Page() {
           descrição e as fotos que você enviar. Eles seguem direto para o e-mail do ateliê, só para
           responder o seu pedido, e não ficam guardados no site.
         </li>
+        <li>
+          <strong>Cupom de postagem no Instagram:</strong> quando você marca a Empoeirar num story,
+          guardamos só o seu @ (e, quando o Instagram nos enviar, um identificador interno do
+          perfil) para controlar o cupom e evitar contar a mesma postagem duas vezes. Não guardamos
+          as imagens nem o conteúdo dos stories. Você pode desvincular o Instagram a qualquer
+          momento em Minha conta &gt; Meus cupons; isso apaga esses dados, e os cupons continuam na
+          sua conta.
+        </li>
       </ul>
       <p>Não coletamos dados pessoais sensíveis.</p>
 
@@ -50,6 +58,7 @@ export default function Page() {
         <li>viabilizar e processar seus pedidos;</li>
         <li>realizar a entrega e permitir o acompanhamento;</li>
         <li>prestar atendimento e suporte;</li>
+        <li>conceder descontos de primeira compra e cupons de postagem;</li>
         <li>cumprir obrigações legais e fiscais;</li>
         <li>com o seu consentimento, enviar novidades e comunicações sobre produtos.</li>
       </ul>

@@ -35,7 +35,7 @@ export async function sendOrderStatusEmail(orderId: string, status: string): Pro
     const { data: order } = await admin
       .from("customer_order")
       .select(
-        "id, customer_name, customer_email, subtotal_cents, shipping_cents, total_cents, tracking_code, ship_cep, ship_street, ship_number, ship_complement, ship_district, ship_city, ship_state",
+        "id, customer_name, customer_email, subtotal_cents, discount_cents, shipping_cents, total_cents, tracking_code, ship_cep, ship_street, ship_number, ship_complement, ship_district, ship_city, ship_state",
       )
       .eq("id", orderId)
       .maybeSingle();
@@ -52,6 +52,7 @@ export async function sendOrderStatusEmail(orderId: string, status: string): Pro
       shortId: order.id.slice(0, 8).toUpperCase(),
       customerName: order.customer_name ?? "",
       subtotalCents: order.subtotal_cents,
+      discountCents: order.discount_cents ?? 0,
       shippingCents: order.shipping_cents,
       totalCents: order.total_cents,
       address: {
@@ -99,7 +100,7 @@ export async function sendSellerNewOrderEmail(orderId: string): Promise<void> {
       admin
         .from("customer_order")
         .select(
-          "id, created_at, customer_name, subtotal_cents, shipping_cents, shipping_service, total_cents, ship_cep, ship_street, ship_number, ship_complement, ship_district, ship_city, ship_state",
+          "id, created_at, customer_name, subtotal_cents, discount_cents, shipping_cents, shipping_service, total_cents, ship_cep, ship_street, ship_number, ship_complement, ship_district, ship_city, ship_state",
         )
         .eq("id", orderId)
         .maybeSingle(),
@@ -116,6 +117,7 @@ export async function sendSellerNewOrderEmail(orderId: string): Promise<void> {
       createdAt: order.created_at,
       customerName: order.customer_name ?? "",
       subtotalCents: order.subtotal_cents,
+      discountCents: order.discount_cents ?? 0,
       shippingCents: order.shipping_cents,
       shippingService: order.shipping_service,
       totalCents: order.total_cents,
