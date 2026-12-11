@@ -5,12 +5,15 @@ import { JsonLd } from "@/components/site/json-ld";
 import { ProductCard } from "@/components/site/product-card";
 import { Button } from "@/components/ui/button";
 import { env } from "@/env";
-import { getProductImages } from "@/lib/product-images";
 import { getCategories, getCategoryPreviews, getProducts } from "@/lib/queries/catalog";
 import { absoluteUrl, buildOrganizationJsonLd } from "@/lib/seo";
 import { siteConfig } from "@/lib/site-config";
 
 export const metadata: Metadata = { alternates: { canonical: "/" } };
+
+// Foto do card "Um molde para chamar de seu". Arquivo estático versionado (não
+// é produto, então não fica no bucket); o next/image otimiza como as outras.
+const CUSTOM_MOLD_IMAGE = "/home/molde-personalizado.webp";
 
 export default async function Home() {
   const [categories, products, previews] = await Promise.all([
@@ -72,7 +75,7 @@ export default async function Home() {
                 description={funnel.description}
                 href="/personalizado"
                 cta="Encomendar o meu"
-                image={previews[funnel.slug] ?? getProductImages("molde-personalizado")[0]}
+                image={previews[funnel.slug] ?? CUSTOM_MOLD_IMAGE}
               />
             ) : null}
           </div>
