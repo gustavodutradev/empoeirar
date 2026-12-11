@@ -5,10 +5,12 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { DualPrice } from "@/components/site/dual-price";
 import { ProductImage } from "@/components/site/product-image";
+import { SalesPausedNotice } from "@/components/site/sales-paused-notice";
 import { Button } from "@/components/ui/button";
 import { useCart, useHasHydrated } from "@/lib/cart/store";
 import { formatBRL, mmToCm, sizeLabel } from "@/lib/format";
 import { cartTotals } from "@/lib/pricing";
+import { salesPausedWhatsAppUrl } from "@/lib/store/sales-pause";
 import { createClient } from "@/lib/supabase/client";
 
 type VariantRow = {
@@ -39,7 +41,11 @@ function dimsText(v: Pick<VariantRow, "length_mm" | "width_mm" | "height_mm">): 
 
 const isConjunto = (label: string) => label.trim().toLowerCase().startsWith("conjunto");
 
-export function CartView() {
+/**
+ * salesEnabled vem do servidor (página /carrinho). Pausado, o botão de
+ * finalizar vira o aviso com o WhatsApp, já com os itens na mensagem.
+ */
+export function CartView({ salesEnabled }: { salesEnabled: boolean }) {
   const hydrated = useHasHydrated();
   const items = useCart((s) => s.items);
   // Totais calculados do array (e não num seletor que devolve objeto novo a
@@ -233,12 +239,18 @@ export function CartView() {
           Você escolhe Pix ou cartão no checkout. O frete é calculado lá, conforme o CEP.
         </p>
 
-        <Button asChild size="lg" className="mt-6 w-full text-base">
-          <Link href="/checkout">Finalizar compra</Link>
-        </Button>
-        <p className="mt-2 text-center text-sm text-muted-foreground">
-          Você precisa estar logado para concluir.
-        </p>
+        {salesEnabled ? (
+          <>
+            <Button asChild size="lg" className="mt-6 w-full text-base">
+              <Link href="/checkout">Finalizar compra</Link>
+            </Button>
+            <p className="mt-2 text-center text-sm text-muted-foreground">
+              Você precisa estar logado para concluir.
+            </p>
+          </>
+        ) : (
+          <SalesPausedNotice className="mt-6" whatsappUrl={salesPausedWhatsAppUrl(items)} />
+        )}
 
         <button
           type="button"

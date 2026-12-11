@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { CheckoutForm } from "@/components/site/checkout-form";
+import { SalesPausedNotice } from "@/components/site/sales-paused-notice";
 import type { DiscountPreview } from "@/lib/coupons/discount";
+import { getSalesEnabled } from "@/lib/store/sales-server";
 import { createClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { title: "Finalizar compra" };
@@ -15,6 +17,17 @@ export default async function CheckoutPage() {
   // Checkout exige login. Guarda no servidor (nao basta esconder o botao).
   if (!user) {
     redirect("/entrar?next=/checkout");
+  }
+
+  // Vendas pausadas: mostra o aviso no lugar do formulário. Só exibição; o
+  // createOrder e o trigger do banco barram o pedido de qualquer jeito.
+  if (!(await getSalesEnabled(supabase))) {
+    return (
+      <main className="mx-auto w-full max-w-2xl flex-1 px-4 py-8 sm:px-6 sm:py-12">
+        <h1 className="font-display text-3xl text-primary sm:text-4xl">Finalizar compra</h1>
+        <SalesPausedNotice className="mt-6" />
+      </main>
+    );
   }
 
   // Prefill: dados que o cliente já salvou numa compra anterior. RLS garante

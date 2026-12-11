@@ -7,6 +7,8 @@ import { allowRequest } from "@/lib/rate-limit";
 import { LOCAL_DELIVERY_ID, LOCAL_DELIVERY_NAME } from "@/lib/shipping/local-delivery";
 import { quoteLocalDelivery } from "@/lib/shipping/local-delivery-server";
 import { quoteFreight } from "@/lib/shipping/quote";
+import { isSalesDisabledError, SALES_PAUSED_ERROR } from "@/lib/store/sales-pause";
+import { getSalesEnabled } from "@/lib/store/sales-server";
 import { createClient } from "@/lib/supabase/server";
 
 type CreateOrderResult = { ok: true; orderId: string } | { ok: false; error: string };
@@ -24,6 +26,11 @@ type CreateOrderResult = { ok: true; orderId: string } | { ok: false; error: str
  *     o preco autoritativo. Preco de frete forjado no cliente e ignorado.
  *  5. rpc create_order — recalcula precos dos itens do banco, soma o frete e
  *     insere atomico.
+ *
+ * Vendas pausadas (store_settings.sales_enabled): conferido logo depois do
+ * login, antes de cotar frete. A garantia real e o trigger do banco
+ * (customer_order_require_sales_enabled); esta checagem so evita trabalho e
+ * da uma mensagem amigavel.
  */
 export async function createOrder(input: unknown): Promise<CreateOrderResult> {
   const supabase = await createClient();
@@ -33,6 +40,10 @@ export async function createOrder(input: unknown): Promise<CreateOrderResult> {
   } = await supabase.auth.getUser();
   if (!user?.email) {
     return { ok: false, error: "Você precisa estar logado para finalizar." };
+  }
+
+  if (!(await getSalesEnabled(supabase))) {
+    return { ok: false, error: SALES_PAUSED_ERROR };
   }
 
   // Rate limit por usuário: criar pedido recalcula frete (chama Melhor Envio) e
@@ -98,6 +109,12 @@ export async function createOrder(input: unknown): Promise<CreateOrderResult> {
     p_shipping_cents: shippingCents,
     p_shipping_service: shippingService,
   });
+
+  // Corrida: a loja foi pausada entre a checagem acima e o insert. O trigger
+  // barrou; nao e erro tecnico, entao nao alerta.
+  if (isSalesDisabledError(error)) {
+    return { ok: false, error: SALES_PAUSED_ERROR };
+  }
 
   if (error || typeof data !== "string") {
     await reportError("create_order", error?.message ?? "retorno inesperado");
