@@ -1,13 +1,16 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { CampaignBanner } from "@/components/site/campaign-banner";
 import { CategoryCard } from "@/components/site/category-card";
 import { JsonLd } from "@/components/site/json-ld";
 import { ProductCard } from "@/components/site/product-card";
 import { Button } from "@/components/ui/button";
 import { env } from "@/env";
+import { getCampaignBanner } from "@/lib/coupons/banner-server";
 import { getCategories, getCategoryPreviews, getProducts } from "@/lib/queries/catalog";
 import { absoluteUrl, buildOrganizationJsonLd } from "@/lib/seo";
 import { siteConfig } from "@/lib/site-config";
+import { createClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { alternates: { canonical: "/" } };
 
@@ -16,10 +19,13 @@ export const metadata: Metadata = { alternates: { canonical: "/" } };
 const CUSTOM_MOLD_IMAGE = "/home/molde-personalizado.webp";
 
 export default async function Home() {
-  const [categories, products, previews] = await Promise.all([
+  const supabase = await createClient();
+  const [categories, products, previews, campaigns] = await Promise.all([
     getCategories(),
     getProducts(),
     getCategoryPreviews(),
+    // Só aparece com a loja aberta (store_settings.sales_enabled).
+    getCampaignBanner(supabase),
   ]);
   const realCategories = categories.filter((c) => !c.is_custom_funnel);
   const funnel = categories.find((c) => c.is_custom_funnel);
@@ -37,6 +43,7 @@ export default async function Home() {
           email: siteConfig.email,
         })}
       />
+      <CampaignBanner items={campaigns} />
       <section className="flex flex-col items-center gap-6 px-4 py-12 text-center sm:px-6 sm:py-20">
         <h1 className="sr-only">Empoeirar</h1>
         {/* biome-ignore lint/performance/noImgElement: logo local em public/, sem otimização remota */}
