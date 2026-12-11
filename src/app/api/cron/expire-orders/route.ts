@@ -17,6 +17,10 @@ const BATCH_SIZE = 40;
  * mais de 7 dias, desde que o Mercado Pago não tenha pagamento aprovado ou em
  * andamento para eles (item 26).
  *
+ * Também limpa a tabela rate_limit (linhas com janela de mais de 1 dia; ver a
+ * migration rate_limit_purge). Roda antes dos pedidos e não depende deles: uma
+ * falha de um lado não impede o outro.
+ *
  * Segurança: a rota é pública na internet, então só roda com o
  * `Authorization: Bearer <CRON_SECRET>` que a Vercel envia nos crons. Sem o
  * segredo configurado, recusa sempre (fail-closed).
@@ -31,12 +35,26 @@ function isAuthorized(request: Request): boolean {
   return timingSafeEqual(a, b);
 }
 
+/** Linhas apagadas, ou null se a limpeza falhou (já alertado). Nunca lança. */
+async function purgeRateLimit(admin: ReturnType<typeof createAdminClient>): Promise<number | null> {
+  try {
+    const { data, error } = await admin.rpc("rate_limit_purge");
+    if (error) throw new Error(error.message);
+    return typeof data === "number" ? data : null;
+  } catch (err) {
+    await reportError("cron rate_limit_purge", err);
+    return null;
+  }
+}
+
 export async function GET(request: Request) {
   if (!isAuthorized(request)) {
     return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   }
 
   const admin = createAdminClient();
+  const rateLimitPurged = await purgeRateLimit(admin);
+
   const { data: orders, error } = await admin
     .from("customer_order")
     .select("id, created_at")
@@ -50,7 +68,14 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: "db" }, { status: 500 });
   }
 
-  const summary = { found: orders.length, cancelled: 0, in_progress: 0, approved: 0, failed: 0 };
+  const summary = {
+    found: orders.length,
+    cancelled: 0,
+    in_progress: 0,
+    approved: 0,
+    failed: 0,
+    rate_limit_purged: rateLimitPurged,
+  };
   const mpConfigured = isMercadoPagoConfigured();
 
   // Sequencial de propósito: poucas dezenas de pedidos, e assim não disparamos
@@ -101,7 +126,7 @@ export async function GET(request: Request) {
 
   // A resposta aparece em Settings > Cron Jobs da Vercel; o log so quando algo
   // falhou ou ficou pendente (o projeto so permite console.warn/error).
-  if (summary.failed > 0 || summary.approved > 0) {
+  if (summary.failed > 0 || summary.approved > 0 || rateLimitPurged === null) {
     console.warn("[cron expire-orders]", JSON.stringify(summary));
   }
   return NextResponse.json(summary);
