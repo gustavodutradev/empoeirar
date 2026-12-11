@@ -153,7 +153,7 @@ export function RegisterPostForm() {
           </p>
           {state.ok && state.dm ? (
             <div className="rounded-md border bg-secondary/30 p-3 text-sm">
-              <p className="whitespace-pre-wrap break-words">{state.dm}</p>
+              <p className="whitespace-pre-wrap wrap-break-word">{state.dm}</p>
               <button
                 type="button"
                 className="mt-2 text-primary hover:underline"

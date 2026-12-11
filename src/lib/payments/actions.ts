@@ -6,6 +6,8 @@ import { reportError } from "@/lib/monitoring/report";
 import { createPreference, isMercadoPagoConfigured } from "@/lib/payments/mercadopago";
 import { preferenceItems } from "@/lib/payments/preference-items";
 import { allowRequest } from "@/lib/rate-limit";
+import { SALES_PAUSED_ERROR } from "@/lib/store/sales-pause";
+import { getSalesEnabled } from "@/lib/store/sales-server";
 import { createClient } from "@/lib/supabase/server";
 
 type StartPaymentResult =
@@ -19,7 +21,9 @@ type StartPaymentResult =
  *  - o pedido e lido sob RLS (so o dono enxerga) e precisa estar
  *    'pending_payment' — nao se paga pedido alheio nem pedido ja pago;
  *  - se o MP ainda nao esta configurado, devolve unconfigured (o botao mostra
- *    aviso em vez de quebrar).
+ *    aviso em vez de quebrar);
+ *  - vendas pausadas (store_settings.sales_enabled): nao cria link de
+ *    pagamento, nem para pedido que ja existe.
  */
 export async function startPayment(orderId: string): Promise<StartPaymentResult> {
   const supabase = await createClient();
@@ -35,6 +39,10 @@ export async function startPayment(orderId: string): Promise<StartPaymentResult>
   // preference). Limita repetição/abuso sem travar retentativas legítimas.
   if (!(await allowRequest(supabase, `start-payment:${user.id}`, 20, 60))) {
     return { ok: false, error: "Muitas tentativas. Aguarde um instante e tente de novo." };
+  }
+
+  if (!(await getSalesEnabled(supabase))) {
+    return { ok: false, error: SALES_PAUSED_ERROR };
   }
 
   if (!isMercadoPagoConfigured()) {

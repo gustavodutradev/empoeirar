@@ -4,6 +4,7 @@ import { notFound, redirect } from "next/navigation";
 import { z } from "zod";
 import { CancelOrderButton } from "@/components/site/cancel-order-button";
 import { PayButton } from "@/components/site/pay-button";
+import { SalesPausedNotice } from "@/components/site/sales-paused-notice";
 import { isPaymentWindowOpen, paymentDeadline } from "@/lib/checkout/expiration";
 import { isOrderStatus, ORDER_PAGE_HEADLINE } from "@/lib/checkout/status";
 import { buildOrderTimeline } from "@/lib/checkout/timeline";
@@ -13,6 +14,7 @@ import { buildReturnNotice, type ReturnNotice } from "@/lib/payments/return-noti
 import { getVerifiedReturnPayment } from "@/lib/payments/return-payment";
 import { PAYMENT_METHOD_LABEL, type PaymentMethod } from "@/lib/pricing";
 import { trackingUrl } from "@/lib/shipping/tracking";
+import { getSalesEnabled } from "@/lib/store/sales-server";
 import { createClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { title: "Seu pedido" };
@@ -100,6 +102,8 @@ export default async function OrderPage({ params, searchParams }: Params) {
     returnNotice = buildReturnNotice(payment, { canPay });
   }
   const showPaymentActions = !returnNotice?.hidePaymentActions;
+  // Vendas pausadas: troca o "Pagar" pelo aviso. O startPayment também barra.
+  const salesEnabled = order.status === "pending_payment" ? await getSalesEnabled(supabase) : true;
 
   return (
     <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-8 sm:px-6 sm:py-12">
@@ -121,7 +125,9 @@ export default async function OrderPage({ params, searchParams }: Params) {
                 <p className="mt-1">{returnNotice.text}</p>
               </div>
             ) : null}
-            {!showPaymentActions ? null : canPay ? (
+            {!showPaymentActions ? null : !salesEnabled ? (
+              <SalesPausedNotice />
+            ) : canPay ? (
               <>
                 <PayButton orderId={order.id} />
                 <p className="mt-3 text-sm text-muted-foreground">

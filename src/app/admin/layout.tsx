@@ -38,6 +38,12 @@ export default async function AdminLayout({ children }: { children: React.ReactN
           >
             Cupons
           </Link>
+          <Link
+            href="/admin/loja"
+            className="text-foreground/80 transition-colors hover:text-primary"
+          >
+            Loja
+          </Link>
         </nav>
         <Link href="/" className="ml-auto text-sm text-muted-foreground hover:text-primary">
           ← Voltar ao site

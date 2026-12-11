@@ -4,12 +4,15 @@ import { notFound } from "next/navigation";
 import { JsonLd } from "@/components/site/json-ld";
 import { ProductCarousel } from "@/components/site/product-carousel";
 import { ProductPurchase } from "@/components/site/product-purchase";
+import { SalesPausedNotice } from "@/components/site/sales-paused-notice";
 import { env } from "@/env";
 import { defaultOpenGraph } from "@/lib/metadata";
 import { getProductBySlug } from "@/lib/queries/catalog";
 import { absoluteUrl, buildProductJsonLd, ogImagePath, productDescription } from "@/lib/seo";
 import { PRODUCTION_DAYS, READY_STOCK_NOTE } from "@/lib/shipping/deadline";
 import { siteConfig } from "@/lib/site-config";
+import { getSalesEnabled } from "@/lib/store/sales-server";
+import { createClient } from "@/lib/supabase/server";
 
 type Params = { params: Promise<{ slug: string }> };
 
@@ -51,7 +54,10 @@ function minPrice(variants: { price_pix_cents: number }[]): number | null {
 
 export default async function ProductPage({ params }: Params) {
   const { slug } = await params;
-  const product = await getProductBySlug(slug);
+  const [product, salesEnabled] = await Promise.all([
+    getProductBySlug(slug),
+    createClient().then(getSalesEnabled),
+  ]);
   if (!product) notFound();
 
   const images = product.images;
@@ -108,6 +114,9 @@ export default async function ProductPage({ params }: Params) {
             productSlug={product.slug}
             image={images[0]}
           />
+
+          {/* Vendas pausadas: avisa já aqui, antes de a pessoa montar o carrinho. */}
+          {salesEnabled ? null : <SalesPausedNotice />}
 
           <div className="rounded-lg bg-secondary/60 p-3 text-sm text-foreground/85">
             <p className="font-medium">Prazo</p>
