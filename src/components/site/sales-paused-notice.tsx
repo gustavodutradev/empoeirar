@@ -26,11 +26,14 @@ export function SalesPausedNotice({
     >
       <p className="font-medium">{SALES_PAUSED_TITLE}</p>
       <p className="mt-1">{SALES_PAUSED_TEXT}</p>
+      {/* Número fora do botão: o botão não quebra linha (whitespace-nowrap) e
+          estourava em colunas estreitas, como o resumo do carrinho. */}
       <Button asChild size="lg" className="mt-3 w-full text-base">
         <a href={whatsappUrl} target="_blank" rel="noopener noreferrer">
-          Comprar pelo WhatsApp {siteConfig.whatsappLabel}
+          Comprar pelo WhatsApp
         </a>
       </Button>
+      <p className="mt-2 text-center text-muted-foreground">{siteConfig.whatsappLabel}</p>
     </div>
   );
 }
