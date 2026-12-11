@@ -20,7 +20,9 @@ export function CategoryCard({
       className="group flex flex-col overflow-hidden rounded-xl border bg-card transition-shadow hover:shadow-md focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
     >
       {image ? (
-        <div className="relative aspect-[4/3] w-full overflow-hidden bg-muted">
+        // Quadrado, como as fotos do catálogo (1600×1600). Em 4:3 o object-cover
+        // cortava 12,5% de cima e de baixo e as peças encostavam na borda.
+        <div className="relative aspect-square w-full overflow-hidden bg-muted">
           <Image
             src={image}
             alt=""
